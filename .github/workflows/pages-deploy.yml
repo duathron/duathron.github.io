@@ -9,12 +9,12 @@ on:
       - LICENSE
       - "__obsidian_vault/**"
   # Posts are pushed ahead of time and Jekyll skips future-dated ones
-  # (future: false). The hourly schedule rebuilds the site once a post's
+  # (future: false). The twice-daily schedule rebuilds the site once a post's
   # `date:` has passed; the `due` job skips the build when none became due
-  # in the last 6 h (window >> cron interval, so delayed or dropped cron runs
+  # in the last 48 h (window >> cron interval, so delayed or dropped cron runs
   # miss nothing; at worst a post is rebuilt a few times).
   schedule:
-    - cron: "17 * * * *"
+    - cron: "23 7,15 * * *"
   workflow_dispatch:
 
 jobs:
@@ -47,7 +47,7 @@ jobs:
             exit 0
           fi
           now="${NOW_EPOCH:-$(date -u +%s)}"
-          from=$((now - 21600))
+          from=$((now - 172800))
           due=false
           while IFS= read -r -d '' f; do
             # first date: line inside the front matter (between the first two ---)

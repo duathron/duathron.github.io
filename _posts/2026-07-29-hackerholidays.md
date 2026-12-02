@@ -351,11 +351,11 @@ That failed attempt cost me real time, though not 24 hours of it, I wasn't about
 
 The room's own hint was pointing at the race the whole time, I just hadn't taken it seriously enough after the first attempt fizzled: *"He's convinced the app owes him a spot in the Whale Vault. The app disagrees, politely, once every 24 hours. Somewhere between his request and the server's clock, there's a gap wide enough to walk a whale through."*
 
-Going back to the race was the actual fix, just with a real dose behind it this time, on a new account with a clean cooldown. The claim endpoint checks eligibility, credits the balance, and only then sets the cooldown, and those three steps aren't atomic, so a burst of requests can all pass the eligibility check before any of them have set the cooldown yet. In Burp, that meant duplicating the claim request into a group, this time around 30 copies instead of 5, and firing the whole group at once with Burp's parallel single-packet send instead of one at a time.
+Going back to the race was the actual fix, just with a real dose behind it this time, on a new account with a clean cooldown. The claim endpoint checks eligibility, credits the balance, and only then sets the cooldown, and those three steps aren't atomic, so a burst of requests can all pass the eligibility check before any of them have set the cooldown yet. In Burp, that meant duplicating the claim request into a group, this time around 30 copies instead of 5, and firing the whole group at once with Repeater's "Send group (parallel)" instead of one at a time.
 
 <img src="/assets/img/posts/hackerholidays/hackerholidays_67.png" width="700" alt="A group of roughly 30 duplicate claim requests fired in parallel, one of them coming back 200 OK with the balance jumped to 1150">
 
-Enough of those 30 landed inside the same gap that the balance jumped from 50 to 1150 in one burst, blowing straight past the 150 threshold, and the dashboard reflected it: Whale tier, vault open.
+Enough of those 30 landed inside the same gap that the balance jumped from 50 to 1550 in one burst, blowing straight past the 150 threshold, and the dashboard reflected it: Whale tier, vault open.
 
 <img src="/assets/img/posts/hackerholidays/hackerholidays_68.png" width="700" alt="The dashboard afterward, balance at 1550 PONZI and a Whale tier badge">
 
