@@ -14,6 +14,7 @@ tags:
   - osint
   - phishing
   - social-engineering
+  - linux-cli
 image:
   path: /assets/img/posts/advent-of-cyber-2026/cover.png
   alt: Advent of Cyber 2026
@@ -25,7 +26,7 @@ This is TryHackMe's Advent of Cyber 2026, with a new room unlocking every day fr
 |-------|---------|
 | Platform | TryHackMe |
 | Event | Advent of Cyber 2026 |
-| Rooms covered so far | Days 1–3 |
+| Rooms covered so far | Days 1–5 |
 
 Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
 
@@ -97,11 +98,46 @@ The room ends with a short test where you classify mails as phishing or not. Str
 
 Flag: `[redacted]`
 
+## Day 4 — /home Alone
+
+Day 4 drops you into a Linux shell in a split screen. It is a warm-up room: get comfortable moving around and reading things from the terminal. The tasks walk through the basics, `ls` and `cd` to move around, `hostname` to see where you are and `cat` to read a file, plus two I reach for less often, `systemctl` to look at a running service and `lsb_release` for the system version.
+
+The last task hands you a shell script and asks you to page through it with `cat` piped into `less` to find a flag hardcoded somewhere inside. I saved myself the scrolling and grepped for the flag format instead:
+
+```
+grep "THM{" call-ecto1.sh
+```
+
+That printed the line straight away. Not the intended route, but the flag was sitting in plain text in the script, so one grep was enough.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_10.png" width="700" alt="Terminal: grep for the THM flag format in the shell script returns the hardcoded flag line; the flag is pixelated">
+
+Flag: `[redacted]`
+
+## Day 5 — Open House
+
+Day 5 is an OSINT room built around a fictional local paper, the Wareville Gazette. The point it makes is how little effort it takes to pull public information together into a profile of one person.
+
+I started on the paper's Our Team page, which lists every staff member with their role and work email.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_11.png" width="700" alt="The Wareville Gazette Our Team page: a table of staff names, roles and gazette.thm email addresses">
+
+Then I checked `robots.txt`, out of habit. It disallowed `/archive/`, which is the kind of entry that is meant to keep a page out of search results but also points you straight at it.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_12.png" width="700" alt="robots.txt with User-agent star, Allow slash and Disallow slash archive slash">
+
+The archive held a PDF, an annual report that on its own does not say much. The interesting part is the metadata. Running `pdfinfo` on it showed the author as `jfrostwood`.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_13.png" width="700" alt="pdfinfo output for the annual report PDF, showing the Author field set to jfrostwood along with title, creator and dates">
+
+Back on the team page that username lines up with the Features Editor. So from a public PDF and a staff list I had a name, a role, an email and a username in a couple of minutes. `exiftool` would have shown the same author field. That is the whole lesson of the room: each piece is harmless on its own, and stitching them together is the easy part.
+
 ## Lessons Learned
 
 - Two small things decided Day 1 for me: the name appeared nowhere else, and event 4720 showed the wrong creator. The admin group membership fit that picture.
 - The Stalker's Notebook showed me how quickly a few harmless public posts turn into a guess list.
 - A fake button without a link target still told me something once I inspected the elements in the developer tools.
+- Day 5 showed me how a PDF's author field can hand over a username. The file looked unremarkable until I read its metadata.
 
 ## Defensive Takeaways
 
@@ -109,6 +145,8 @@ Flag: `[redacted]`
 - In the same room, the new intern had a welcome on the notice board and the intruder account had nothing. Comparing new accounts with that kind of onboarding trace was enough here.
 - MFA helps against credential stuffing, as the last PASSSEC game of Day 2 shows.
 - Hovering over the button in the Day 1 mail showed a link to a domain that was not the company's own, before anything was clicked.
+- The hardcoded flag in Day 4's script came out with a single `grep`. A secret written in plain text into a readable script is one command away for anyone with shell access.
+- In Day 5, stripping document metadata before publishing would have kept the author's username off a public PDF.
 
 ## References
 
@@ -116,6 +154,8 @@ Flag: `[redacted]`
 - [TryHackMe Room — Who's Home?](https://tryhackme.com/room/useraccounts-aoc2026-cynuneio91)
 - [TryHackMe Room — Key Under the Mat](https://tryhackme.com/room/passwordsecurity-aoc2026-vo0cxhha12)
 - [TryHackMe Room — Gone Phishing](https://tryhackme.com/room/phishing-aoc2026-o2380uhfet)
+- [TryHackMe Room — /home Alone](https://tryhackme.com/room/linuxcli-aoc2026-h0bct7wopg)
+- [TryHackMe Room — Open House](https://tryhackme.com/room/osint-aoc2026-ux3m6ejgdy)
 - [1Password — Update on the November 2026 security incident](https://1password.com/blog/update-on-nov-2026-security-incident)
 - [U.S. Attorney's Office SDNY — Lithuanian man sentenced for theft of over $120 million](https://www.justice.gov/usao-sdny/pr/lithuanian-man-sentenced-5-years-prison-theft-over-120-million-fraudulent-business)
 - [SECUINFRA — Detecting deepfake attacks](https://www.secuinfra.com/en/techtalk/detecting-deepfake-attacks-how-ai-is-changing-social-engineering/)
