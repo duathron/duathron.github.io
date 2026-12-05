@@ -27,6 +27,8 @@ This is TryHackMe's Advent of Cyber 2026, with a new room unlocking every day fr
 | Event | Advent of Cyber 2026 |
 | Rooms covered so far | Days 1–3 |
 
+Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
+
 ## Day 1 — Who's Home?
 
 The first room is a small interactive desktop. The task is to find the account on the machine that should not be there.

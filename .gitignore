@@ -17,3 +17,9 @@ __obsidian_vault/
 /__obsidian_vault/
 
 /assets/__notes
+
+# AoC 2026 Side Quest: writeups + assets stay local until the competition
+# ends (TryHackMe AUP: side quest questions/hints must not be shared during
+# the event; earliest publish ~1 Jan 2027). Remove these lines to publish.
+/_posts/*aoc2026-side-quest*
+/assets/img/posts/aoc2026-side-quest-*/
