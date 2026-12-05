@@ -1,6 +1,6 @@
 ---
 title: TryHackMe — Advent of Cyber 2026 (Part 1)
-date: 2026-12-05 0600:00 +0100
+date: 2026-12-05 0500:00 +0100
 categories:
   - Writeups
   - TryHackMe
