@@ -1,6 +1,6 @@
 ---
-title: "TryHackMe — Advent of Cyber 2026 (Part 1)"
-date: 2026-12-05 08:00:00 +0100
+title: TryHackMe — Advent of Cyber 2026 (Part 1)
+date: 2026-12-05 0600:00 +0100
 categories:
   - Writeups
   - TryHackMe
@@ -16,7 +16,7 @@ tags:
   - social-engineering
 image:
   path: /assets/img/posts/advent-of-cyber-2026/cover.png
-  alt: "Advent of Cyber 2026"
+  alt: Advent of Cyber 2026
 ---
 
 This is TryHackMe's Advent of Cyber 2026, with a new room unlocking every day from 1 December, 24 in total. I'm writing it up in two or three parts, and this first part grows as I work through the days. The table shows how far it goes.
