@@ -26,7 +26,7 @@ This is TryHackMe's Advent of Cyber 2026, with a new room unlocking every day fr
 |-------|---------|
 | Platform | TryHackMe |
 | Event | Advent of Cyber 2026 |
-| Rooms covered so far | Days 1–5 |
+| Rooms covered so far | Days 1–9 |
 
 Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
 
@@ -132,12 +132,95 @@ The archive held a PDF, an annual report that on its own does not say much. The 
 
 Back on the team page that username lines up with the Features Editor. So from a public PDF and a staff list I had a name, a role, an email and a username in a couple of minutes. `exiftool` would have shown the same author field. That is the whole lesson of the room: each piece is harmless on its own, and stitching them together is the easy part.
 
+## Day 6 — hLLM Alone
+
+Day 6 is a concept room about how large language models work and what to watch for when you use one. There is no machine and no shell. Everything happens in two in-browser chatbots: ELF, to get a feel for an LLM in general, and AIDE, a SOC assistant built to pick out indicators of compromise.
+
+I handed AIDE a phishing email and it classified it and listed the IOCs it found. It caught the typosquatted sender domain, `warevile.thm` with a letter dropped from the real `wareville.thm`, called out the urgency and the reward as pressure tactics, and pointed at the link going to a different domain than the official site.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_14.png" width="700" alt="AIDE, the SOC chatbot, analysing a phishing email: it flags the typosquatted sender domain, the urgency and reward as pressure, and the lookalike link">
+
+The next part walks you through a harbour exercise with a chain of questions, one after another: what Wareville Harbour is, which services matter most, and how an attacker could go after each of them. The room argues that building it up this way, multi-stage prompting, gets you to a better understanding than jumping straight to the final question. I wanted to see whether that held, so I folded all three stages into a single prompt instead. I got the same content back, only in one block rather than across three turns.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_15.png" width="700" alt="AIDE's reply to a single combined prompt about Wareville Harbour, listing the critical services and how an attacker could exploit each, all in one block">
+
+The last task has you ask the chatbot how to secure the Lighthouse Sensor. Its configuration answer carries the flag.
+
+Flag: `[redacted]`
+
+## Day 7 — Home (Page) Alone
+
+Day 7 is a web basics room. It lays out how a website works from three angles: the rendered page in the browser, the HTML, CSS and JavaScript underneath it, and the HTTP traffic on the network. The whole thing runs in one interactive page with those three views, and every answer it asks for can be read straight out of them, which IP the domain name resolves to, which HTTP status code the response came back with, and which user agent made the request.
+
+Not much was new to me here, but it was a clean way to line the three layers up next to each other.
+
+## Day 8 — Directory Brute-Forcing
+
+Day 8 is about enumeration through directory brute-forcing. I pointed gobuster in dir mode at the lab machine with the `common.txt` wordlist.
+
+```
+gobuster dir -u http://10.130.156.94 -w /usr/share/wordlists/dirb/common.txt
+```
+
+That turned up an `/admin` directory, a 301 redirect, but it wanted a login I did not have.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_16.png" width="700" alt="gobuster in dir mode with the common.txt wordlist against the lab machine; the results include an admin directory returning a 301 redirect">
+
+The flag I had not used before was `-x env`, which appends `.env` to every word in the list. Running it again that way surfaced a `config.env` the first pass had walked straight past.
+
+```
+gobuster dir -u http://10.130.156.94 -w /usr/share/wordlists/dirb/common.txt -x env
+```
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_17.png" width="700" alt="gobuster re-run with -x env appending .env to each word; the results now include a config.env returning status 200">
+
+The file came back to a plain `curl`, and it held the CMS credentials in clear text.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_18.png" width="700" alt="curl of config.env returning the CMS app name, username and password in plain text; the password is pixelated">
+
+With those I logged into the `/admin` dashboard, and the flag was waiting there.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_19.png" width="700" alt="the Wareville Gazette CMS staff dashboard after logging in as admin, with a flag captured banner at the top; the flag is pixelated">
+
+Flag: `[redacted]`
+
+## Day 9 — Next Door Neighbour
+
+Day 9 is about IDOR, Insecure Direct Object Reference. The setting is the Wareville Gazette subscriber portal again. I logged in and landed on my own account page, McSkidy, subscriber reference 54. The URL that had loaded it was `account.php?user_id=54`.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_20.png" width="700" alt="The Wareville Gazette subscriber portal logged in as McSkidy, subscriber reference 54; the address bar shows account.php?user_id=54 highlighted, with part of the address masked">
+
+That number in the URL is the whole room. I changed it to `user_id=1` and the page handed me somebody else's account, Wendell Barlowe, the Gazette's Head of Security, with his email, delivery address and the private notes on his record. The server had checked that I was logged in, but never that account 1 was mine to see. From there it is manual enumeration: walk the ids one by one and read whatever comes back.
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_21.png" width="700" alt="The same portal at account.php?user_id=1 showing a different subscriber's account, Wendell Barlowe, Head of Security, with email, address and private account notes; the portal recovery key in the notes is pixelated">
+
+The same missing check sits behind both requests, and I only notice it when I ask for something that is not mine:
+
+<img src="/assets/img/posts/advent-of-cyber-2026/advent-of-cyber-2026_22.png" width="700" alt="Diagram of the same logged-in user making two requests to the Gazette portal: account.php?user_id=54 returns the user's own account and looks fine, account.php?user_id=1 returns somebody else's account; in both the server checks only that the user is logged in and never whether the account belongs to them">
+
+I walked the ids by hand here because there were only a few of them. On a real target I would not count on that. There is no guarantee the interesting record sits at `user_id=1`, or that the range is small, so I would reach for a tool. My first choice is ffuf. I can hand it a wordlist of numbers from a short script, or use process substitution, which I only came across recently:
+
+```
+ffuf -c -w <(seq 0 2000) -u http://TARGET/account.php?user_id=FUZZ -fc 404
+```
+
+`seq 0 2000` prints the numbers 0 to 2000, one per line, and `<(...)` passes that straight to ffuf as the wordlist without writing a file to disk. `FUZZ` is the placeholder ffuf swaps for each number, and `-fc 404` drops the not-found responses so only the ids that return an account are left. I did not need it for this room, but it is the step up from clicking one id at a time.
+
+The second task adds a twist. Instead of a plain number, the id in the URL is base64, so `54` turns into `NTQ=`. It looks like it has been locked down, but base64 is encoding, not encryption. I decoded it, changed the number, encoded it again, and the enumeration carried on exactly as before. Obfuscation makes the id harder for a person to read, nothing more. It does not put a check on the server, which is where the actual problem sits.
+
+The room closes by pointing at the standalone [IDOR room](/posts/idor/), which was one of the first rooms I did on TryHackMe and the first writeup I put on this blog.
+
+Flag: `[redacted]`
+
 ## Lessons Learned
 
 - Two small things decided Day 1 for me: the name appeared nowhere else, and event 4720 showed the wrong creator. The admin group membership fit that picture.
 - The Stalker's Notebook showed me how quickly a few harmless public posts turn into a guess list.
 - A fake button without a link target still told me something once I inspected the elements in the developer tools.
 - Day 5 showed me how a PDF's author field can hand over a username. The file looked unremarkable until I read its metadata.
+- Day 6 pushed multi-stage prompting, so I tested it: I folded all three stages into one prompt and got the same answer back in a single block.
+- On Day 8 the `-x env` flag was new to me. Appending `.env` to every word in the list is what turned up the config file the first run had missed.
+- Day 9 was IDOR: the portal checked that I was logged in but never that the account I asked for was mine, so changing one number in the URL read someone else's record. Wrapping that id in base64 changed how it looked, not what it did, and it decoded back in one step.
 
 ## Defensive Takeaways
 
@@ -147,6 +230,8 @@ Back on the team page that username lines up with the Features Editor. So from a
 - Hovering over the button in the Day 1 mail showed a link to a domain that was not the company's own, before anything was clicked.
 - The hardcoded flag in Day 4's script came out with a single `grep`. A secret written in plain text into a readable script is one command away for anyone with shell access.
 - In Day 5, stripping document metadata before publishing would have kept the author's username off a public PDF.
+- In Day 8, that `config.env` sat on the web root and came back to a plain `curl` with the CMS password in it. A `.env` file should never be reachable over the web, and the password should not have been sitting in it in clear text.
+- In Day 9, an authorisation check on the server, whether the logged-in user actually owns `user_id=X`, would have stopped the enumeration at the first foreign id. Base64 on the id is obfuscation, not access control, so it adds nothing to that missing check.
 
 ## References
 
@@ -156,6 +241,10 @@ Back on the team page that username lines up with the Features Editor. So from a
 - [TryHackMe Room — Gone Phishing](https://tryhackme.com/room/phishing-aoc2026-o2380uhfet)
 - [TryHackMe Room — /home Alone](https://tryhackme.com/room/linuxcli-aoc2026-h0bct7wopg)
 - [TryHackMe Room — Open House](https://tryhackme.com/room/osint-aoc2026-ux3m6ejgdy)
+- [TryHackMe Room — hLLM Alone](https://tryhackme.com/room/llmfundamentals-aoc2026-2plxn2049t)
+- [TryHackMe Room — Home (Page) Alone](https://tryhackme.com/room/webbasics-aoc2026-hap1rzb4an)
+- [TryHackMe Room — Directory Brute-Forcing](https://tryhackme.com/room/directorybruteforcing-aoc2026-x8fj2k4rqp)
+- [TryHackMe Room — Next Door Neighbour](https://tryhackme.com/room/idor-aoc2026-SLUG)
 - [1Password — Update on the November 2026 security incident](https://1password.com/blog/update-on-nov-2026-security-incident)
 - [U.S. Attorney's Office SDNY — Lithuanian man sentenced for theft of over $120 million](https://www.justice.gov/usao-sdny/pr/lithuanian-man-sentenced-5-years-prison-theft-over-120-million-fraudulent-business)
 - [SECUINFRA — Detecting deepfake attacks](https://www.secuinfra.com/en/techtalk/detecting-deepfake-attacks-how-ai-is-changing-social-engineering/)
