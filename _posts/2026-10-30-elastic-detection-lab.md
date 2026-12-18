@@ -15,6 +15,8 @@ image:
   path: /assets/img/posts/elastic-detection-lab/cover.png
 ---
 
+> **Update (2026-12-18):** Added a cross-reference to [Slingshot](/posts/slingshot/).
+
 ## The Problem
 
 I'd already worked through TryHackMe's "Overpass 2 - Hacked" room: a PCAP of the room's attack scenario, read by hand in Wireshark, question by question. That's forensics, reading something that already happened. What it doesn't teach is what happens *before* someone reads the capture: how an alert gets generated in the first place, out of raw traffic, without a human already knowing what to look for.
@@ -23,7 +25,7 @@ So I set myself a second use case against the same PCAP: build a real Elastic Se
 
 ## What It Does
 
-The lab is a single-node Elastic Stack, Elasticsearch + Kibana + Packetbeat 9.5.5, running in Docker (via OrbStack on my machine, arm64). A bash script, `ingest.sh`, takes the Overpass 2 PCAP, converts it if needed, hashes it, and feeds it to Packetbeat, which writes the traffic into Elasticsearch as searchable events. On top of that sit two detection rules in Elastic Security, each built against one specific thing the attacker did:
+The lab is a single-node Elastic Stack, Elasticsearch + Kibana + Packetbeat 9.5.5, running in Docker (via OrbStack on my machine, arm64). I had queried a ready-made Kibana instance before, in [Slingshot](/posts/slingshot/), reconstructing a web attack from logs; this time the point was to stand the stack up and write the rules that generate the alerts in the first place. A bash script, `ingest.sh`, takes the Overpass 2 PCAP, converts it if needed, hashes it, and feeds it to Packetbeat, which writes the traffic into Elasticsearch as searchable events. On top of that sit two detection rules in Elastic Security, each built against one specific thing the attacker did:
 
 **"mkfifo in HTTP request body"** (severity high): a custom-query rule that matches `http.request.body.content.text : *mkfifo*`. The room's own attack carries a POST whose body contains a `mkfifo`-based reverse shell command. The rule doesn't care whether `mkfifo` is dangerous on its own, it isn't, it's a normal tool for inter-process communication. What makes it worth flagging here is the context: a shell command inside the body of an HTTP request to a web server stands out. I set the severity to high on gut feeling first, with the context already in the rule's name, and beyond the five benign bodies in the follow-up round below, I haven't tested how often the rule would fire on legitimate traffic.
 

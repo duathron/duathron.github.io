@@ -14,6 +14,8 @@ image:
   path: /assets/img/posts/mothers-secret/cover.png
 ---
 
+> **Update (2026-12-18):** Added a cross-reference to [Traverse](/posts/traverse/).
+
 ## Introduction
 
 Mother's Secret (rated easy) opens with a target IP and a short block of instructions. The web app behind it is the ship's computer "Mother", and the room asks for seven answers: the override number, the special order number, a hidden flag, the name of the science officer, the contents of the classified "Flag" box, where Mother's secret is, and the secret itself. A task file with the app's API routes comes with it. I skipped the instructions at first because they looked like a free solution, and that cost me a lot of time in this room.
@@ -23,7 +25,7 @@ Mother's Secret (rated easy) opens with a target IP and a short block of instruc
 Two things I needed for this room:
 
 - **The request format I used.** A POST with a JSON body, `{"file_path": "..."}`, and the header `Content-Type: application/json`.
-- **Relative paths and `../`.** The room points out that the routes use relative paths, and the task file shows them building their paths that way. In the last step I used `../` repeatedly to get back to the root directory (I did not work out the mechanism beyond that).
+- **Relative paths and `../`.** The room points out that the routes use relative paths, and the task file shows them building their paths that way. In the last step I used `../` repeatedly to get back to the root directory (I did not work out the mechanism beyond that). [Traverse](/posts/traverse/) was another easy web room where reading the app's own files from the outside was the way through.
 
 ## Walkthrough
 

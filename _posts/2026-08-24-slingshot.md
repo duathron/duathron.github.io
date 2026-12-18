@@ -8,13 +8,15 @@ image:
   path: /assets/img/posts/slingshot/cover.png
 ---
 
+> **Update (2026-12-18):** Added a cross-reference to [Building an Elastic Detection Lab](/posts/elastic-detection-lab/).
+
 ## Introduction
 
 Slingshot drops you into a Kibana instance instead of a terminal. No shell to pop, no exploit to write, just an `apache_logs` index full of ModSecurity audit data and a set of questions about an attack that already happened against a web app running on `slingway.thm`. The job is reconstructing it: which recon tool touched the server, which credentials got used, how the attacker got a foothold, and what they actually walked out with.
 
 ## Theory
 
-Kibana's Discover view is a query bar over an Elasticsearch index plus two things that matter for a room like this: the field sidebar on the left, which shows a value breakdown for whatever field is selected, and the expanded-document view, which lets you drill into one hit and read every field a log line carries, not just the ones shown in the results table. The query bar itself uses KQL, Kibana Query Language, `field: value` pairs, wildcards, and filter chips you can pin on top of a free-text search. None of that is exotic once you've used it a few times, but I hadn't, going in.
+Kibana's Discover view is a query bar over an Elasticsearch index plus two things that matter for a room like this: the field sidebar on the left, which shows a value breakdown for whatever field is selected, and the expanded-document view, which lets you drill into one hit and read every field a log line carries, not just the ones shown in the results table. The query bar itself uses KQL, Kibana Query Language, `field: value` pairs, wildcards, and filter chips you can pin on top of a free-text search. None of that is exotic once you've used it a few times, but I hadn't, going in. I later built my own Elastic stack at home and wrote detection rules against a PCAP in [this detection lab](/posts/elastic-detection-lab/), which is the generating side of the same tooling this room has you query.
 
 ## Walkthrough
 

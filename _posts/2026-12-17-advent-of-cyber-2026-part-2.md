@@ -35,7 +35,7 @@ On the way, the room walks through the terms in short form: SOC, SIEM, logs, det
 
 <img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_01.png" width="700" alt="The room's diagram of event, alert and incident: a device records an action, a detection rule flags it, and analyst judgement decides whether it is a confirmed problem">
 
-The role of the analyst sits in the middle of that chain, between the alert and the investigation. The job is to close the false positives and to pass real or suspicious activity on to someone who can investigate it further.
+The role of the analyst sits in the middle of that chain, between the alert and the investigation. The job is to close the false positives and to pass real or suspicious activity on to someone who can investigate it further. That triage step is the one I built [sift](/posts/sift/) around, a tool that clusters and prioritises a SIEM export so the alerts worth a closer look surface first.
 
 The example I liked best is the generator. McSkidy opens the maintenance schedule before judging what the generator is doing. An analyst does not always know what normal looks like on a network, and access to a critical host can be completely routine during a planned maintenance window. The same access in the middle of the night, from an unknown IP and maybe an unusual location, should look suspicious. In the room the generator alert was closed because the check matched its schedule. The other one, an unapproved destination contacted three times with the heartbeat stopping right afterwards, went into the hand-off.
 
@@ -57,13 +57,13 @@ Day 14 is a malware awareness room, with a small lab at the end where a demo inf
 
 The section "no such thing as free software" makes the point that if an offer looks too good to be true, it probably is. It is about what you download and where you download it from. Official sites publish file hashes, and comparing that value with the one of the downloaded file tells you whether something is wrong: if they differ, the file is not the one that was published.
 
-The lab shows what an infostealer does with a browser. The room says an infostealer takes the saved passwords out of the browser's database so they can be cracked later. The script on the machine is full of comments saying it only illustrates this, and that it is a decryption routine at its core. I ran it and it listed the saved logins of the demo browser with site, username and password. I am not showing the output or the script here. The room's point is that a real infostealer works unnoticed, while the demo prints its result so you can see it.
+The lab shows what an infostealer does with a browser. The room says an infostealer takes the saved passwords out of the browser's database so they can be cracked later. I had seen the aftermath of exactly that in [New Hire, Old Artifacts](/posts/newhireoldartifacts/), where a browser cookie thief showed up in a machine's Sysmon logs. The script on the machine is full of comments saying it only illustrates this, and that it is a decryption routine at its core. I ran it and it listed the saved logins of the demo browser with site, username and password. I am not showing the output or the script here. The room's point is that a real infostealer works unnoticed, while the demo prints its result so you can see it.
 
 The room's countermeasures are short. A password manager holds long, random passwords, and you only remember one master password. MFA means that even if one way in is compromised, the attacker still lacks the other factor, a code on the phone or a physical key. And awareness: when something valuable is handed to you for free, stop and ask why.
 
 ## Day 15 — Who Turned Out the Lights?
 
-Day 15 is network traffic analysis in Wireshark. The room starts with the basics: what an IP address is, what protocols like HTTP, DNS and TCP are, and why all of it ends up in a packet capture. I had already done several Wireshark rooms, so for the GUI part with the training capture I applied a few filters and filled in the answers.
+Day 15 is network traffic analysis in Wireshark. The room starts with the basics: what an IP address is, what protocols like HTTP, DNS and TCP are, and why all of it ends up in a packet capture. I had already done several Wireshark rooms — [Overpass 2](/posts/overpass2/) and [h4cked](/posts/h4cked/) both hand you a PCAP of an attack to reconstruct — so for the GUI part with the training capture I applied a few filters and filled in the answers.
 
 The second capture, `blackout.pcap`, is the actual task, and the questions are kept simple on purpose. The User-Agent I could read straight out of the HTTP packets. For the page that was used for the blackout I searched the packet details for a string. The room suggests words like grid, power or offline, and searching for `offline` led me to a request on an `/admin` path.
 
