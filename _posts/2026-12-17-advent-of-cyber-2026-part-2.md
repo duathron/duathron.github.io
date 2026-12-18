@@ -23,7 +23,7 @@ This is the second part of my writeup of TryHackMe's Advent of Cyber 2026, with 
 |-------|---------|
 | Platform | TryHackMe |
 | Event | Advent of Cyber 2026 |
-| Rooms covered so far | Days 13–17 |
+| Rooms covered so far | Days 13–18 |
 
 Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
 
@@ -162,12 +162,39 @@ I extracted it with `binwalk -e` and unzipped the archive. The password was the 
 
 <img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_15.png" width="700" alt="Terminal: unzip of the extracted archive inflates orders.txt, and cat orders.txt prints a line naming the GET Bandits C2 server with the address pixelated">
 
+## Day 18 — Homemade
+
+Day 18 is about living off the land, LOLBins for short: binaries that already ship with Windows, signed by Microsoft, that an attacker uses instead of bringing their own malware. The room gives several reasons it works. The binaries are signed and legitimate, so they don't stand out at first glance; signature-based antivirus has nothing to match on a tool it trusts; and because admins run PowerShell, `certutil` or `schtasks` every day, the activity blends into normal noise. If the attack stays in memory, there is also less left on disk afterwards. The room's point is that the question shifts from "is this a malicious file?" to "is this normal behaviour?". It links the [LOLBAS project](https://lolbas-project.github.io/) for Windows and [GTFOBins](https://gtfobins.github.io/) for Linux as catalogues of which built-in binaries can be abused and how.
+
+The scenario starts from ClickFix, a social-engineering trick where the user is talked into running the command themselves. There is no malware file to catch at the door: the person pastes the attacker's command into the Run box and executes it. I had come across ClickFix before in [Invite Only](/posts/invite-only/), where it sat at the start of a Discord-based delivery chain.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_16.png" width="700" alt="Windows Run dialog with a pasted command: powershell.exe -nop -w hidden -ec followed by a long base64 string, the dialog noting the task will run with administrative privileges">
+
+Before the lab, the room's table walks through the red flags in a PowerShell command line: `explorer.exe` spawning `powershell.exe`, an `-EncodedCommand` that hides the command from a quick log read, `-w hidden -nop` to keep it silent, and an `IEX (...).DownloadString(...)` that runs code straight from a URL without it ever touching disk.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_17.png" width="700" alt="The room's table of PowerShell command-line signals and why each one matters: explorer spawning powershell, EncodedCommand, -w hidden and -nop, and IEX DownloadString">
+
+The lab itself is log analysis. The first question is which process is the parent of PowerShell. From the other TryHackMe rooms I've done, these processes tend to start through a `powershell\v1.0\` path, so I searched the process-creation log (Event ID 1) for that and found a PowerShell call with `-nop -w hidden` and a base64 `-EncodedCommand`. Decoded, it was an `IEX (New-Object Net.WebClient).DownloadString(...)` pulling a stage-2 script from a URL (`[redacted]`). Walking a process's parent-child chain in Sysmon logs was also the method in [New Hire, Old Artifacts](/posts/newhireoldartifacts/).
+
+`bitsadmin` showed up in the room's list of download LOLBins next to `curl` and `mshta`. I hadn't heard of it before this room.
+
+The base64 command ran as process ID 2880, so I searched for the children with parent process ID 2880. Two came back: one created a scheduled task for persistence, the other downloaded the stage-2 payload with `certutil`. The scheduled task ran under a deceptive name, set to run on logon and execute `stage2.exe` as `SYSTEM`. The `certutil` download showed up as its own Sysmon event.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_18.png" width="700" alt="Sysmon Event 29, File Executable Detected, rule Suspicious / Malicious Exe Download: certutil.exe writing C:\Windows\stage2.exe as SYSTEM, with the file's MD5, SHA256 and IMPHASH listed">
+
+I took the SHA256 of `stage2.exe` from the log and checked it with my own tool [vex](/posts/vex/) against VirusTotal. It came back unknown, nothing listed, which fits a file built only for this room.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_19.png" width="700" alt="vex triage of the stage2.exe SHA256 hash: verdict UNKNOWN, 0 of 0 engines, with an error line that the hash was not found in VirusTotal">
+
+The room closes by pointing at Metasploit from the red-team side and the Pyramid of Pain from the blue-team side, the argument being that detecting attacker behaviour is worth more than blocking individual hashes.
+
 ## Lessons Learned
 
 - The Day 13 hand-off lists what the evidence supports and says plainly what is not proven yet. I want to write my own notes that way.
 - On Day 15 the IDOR from Day 9 showed up from the capture side, as a run of requests that differ only in the id, with one response in a different size. I had only seen it from the browser before.
 - On Day 16 my first `cut` printed an IP address where the third account should have been, because that account's lines have a different layout. I widened the fields instead of trusting the first output.
 - On Day 17 I learned a file's real type lives in its first few bytes, not its name, so a file with broken magic bytes can be repaired by hand in a hex editor. Reading the GPS out in decimal with `exiftool -c "%.6f"` was new to me, and so was finding a whole Zip archive hidden past the end of an image with `binwalk`.
+- On Day 18 I found the parent of PowerShell by searching the process-creation log for the `powershell\v1.0\` path, then followed the parent process ID to its child processes. `bitsadmin` as a download tool was new to me.
 - Still open for me: who or what made the unapproved connection on Day 13. The room says the next Blue Team lesson follows that lead, so I will read on there.
 
 ## Defensive Takeaways
@@ -177,6 +204,7 @@ I extracted it with `binwalk -e` and unzipped the archive. The password was the 
 - In Day 15, the credentials crossed the network in clear HTTP, so anyone with the capture could read them. As I understand it, TLS would have kept them off the wire. For the IDOR on the check-in id, the Day 9 point applies: the server has to check whether the requester may see that record.
 - In Day 16, the failed attempts and the accepted logins both came from the same internal address in `auth.log`. I did not check how the failures against the existing account line up in time with the logins. In this lab the current log file showed only my own session, so the rotated files had to be searched too, and `/etc/passwd` showed which of the attacked names are real accounts.
 - In Day 17 the image carried GPS coordinates that placed where the photo was taken, and a hidden encrypted archive whose password sat in plain text inside the same file. As the room frames it, metadata like location is written automatically, so it is worth stripping before a file is shared. Data tucked in past a file's normal end, which I found here with `binwalk`, is something a defender can look for too.
+- In Day 18 every step ran through a signed, built-in Windows binary — PowerShell, `certutil`, `schtasks` — so there is no malicious file and no signature to match. As the room frames it with the Pyramid of Pain, the detection has to sit on behaviour: a base64 `-EncodedCommand` run with `-w hidden`, `certutil` fetching a remote file, or a scheduled task created to run a binary as `SYSTEM` on every logon.
 
 ## References
 
@@ -186,5 +214,8 @@ I extracted it with `binwalk -e` and unzipped the archive. The password was the 
 - [TryHackMe Room — Who Turned Out the Lights?](https://tryhackme.com/room/networktrafficanalysis-aoc2026-f9nsphgbrg)
 - [TryHackMe Room — Footprints in the Snow](https://tryhackme.com/room/loganalysis-aoc2026-84rlodr7fx)
 - [TryHackMe Room — Unwrap the Evidence](https://tryhackme.com/room/digitalforensics-aoc2026-0hl4xr6ed8)
+- [TryHackMe Room — Homemade](https://tryhackme.com/room/livingofftheland-aoc2026-c6bd7rx4o6)
 - [Magic bytes cheatsheet](https://ronaldreeves.com/reference/cheatsheets/magic-bytes-table)
+- [LOLBAS Project](https://lolbas-project.github.io/)
+- [GTFOBins](https://gtfobins.github.io/)
 - [Cloudflare Radar — *sshole](https://radar.cloudflare.com/de-de/zero-wire/sshole)
