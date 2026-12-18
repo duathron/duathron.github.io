@@ -24,9 +24,11 @@ related_notes:
   - "[[MITRE ATT&CK]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [Building vex — An IOC Enrichment Tool Built with Claude Code](/posts/vex/) and [TryHackMe — Trooper](/posts/trooper/).
+
 It's Friday afternoon and a finance company has just dropped a bag of malware on your desk. That's the setup. I'm playing a CTI analyst at PandaProbe Intelligence, and SwiftSpend Finance has sent in a set of suspicious DLLs they pulled off their network. The job is to take those samples, hash them, find out what malware family they belong to, and pivot through public threat intelligence until I can name the campaign and pull out the indicators.
 
-This is a challenge room with no hand-holding tasks. It's the kind of thing I like, because it's mostly the loop I'd actually run: hash a file, look it up, read the report it points to, pivot on what the report gives you. It was also a good chance to put my own tool `vex` to work for the lookup step.
+This is a challenge room with no hand-holding tasks. It's the kind of thing I like, because it's mostly the loop I'd actually run: hash a file, look it up, read the report it points to, pivot on what the report gives you. It was also a good chance to put my own tool [`vex`](/posts/vex/) to work for the lookup step.
 
 | Field | Details |
 |-------|---------|
@@ -41,7 +43,7 @@ This is a challenge room with no hand-holding tasks. It's the kind of thing I li
 
 ### Pivoting in threat intelligence
 
-The whole room is one technique: pivoting. You start with one indicator (a file), turn it into a stronger indicator (a hash), and use that to reach a public analysis. The analysis names a malware family and a campaign, and that report hands you more indicators (URLs, IP addresses, related samples) that you can pivot on again. Each hop adds context. By the end you've gone from "here's a DLL" to "here's the APT group, their C2 server, and a related Android sample."
+The whole room is one technique: pivoting. You start with one indicator (a file), turn it into a stronger indicator (a hash), and use that to reach a public analysis. The analysis names a malware family and a campaign, and that report hands you more indicators (URLs, IP addresses, related samples) that you can pivot on again. (In [Trooper](/posts/trooper/) I followed links between entities inside OpenCTI instead.) Each hop adds context. By the end you've gone from "here's a DLL" to "here's the APT group, their C2 server, and a related Android sample."
 
 ### Hashes as IOCs
 

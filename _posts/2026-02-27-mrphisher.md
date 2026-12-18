@@ -18,6 +18,8 @@ related_notes:
   - "[[Malware Analysis]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Boogeyman 2](/posts/boogeyman2/).
+
 A suspicious email has arrived with a strange-looking attachment. The task: uncover the flag hidden inside it. The attachment is a `.docm` file — a macro-enabled Word document — one of the most common delivery mechanisms for malware in phishing campaigns.
 
 This room introduces the analysis of malicious Office macros. No network scanning, no exploitation — just a document, a macro, and some basic reverse engineering.
@@ -89,7 +91,7 @@ Next
 End Sub
 ```
 
-The logic: iterate over an array, XOR each value with its index, convert to a character, append to string `b`. The macro never outputs `b` — suspicious in itself.
+The logic: iterate over an array, XOR each value with its index, convert to a character, append to string `b`. The macro never outputs `b` — suspicious in itself. In [Boogeyman 2](/posts/boogeyman2/) I met a macro in a Word document again and extracted it with `olevba` instead of opening the file in an office suite.
 
 ---
 

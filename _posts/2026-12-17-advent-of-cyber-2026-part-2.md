@@ -23,7 +23,7 @@ This is the second part of my writeup of TryHackMe's Advent of Cyber 2026, with 
 |-------|---------|
 | Platform | TryHackMe |
 | Event | Advent of Cyber 2026 |
-| Rooms covered so far | Days 13–16 |
+| Rooms covered so far | Days 13–17 |
 
 Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
 
@@ -71,7 +71,7 @@ Next came the question of which credentials were used. Here it helps that the tr
 
 <img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_05.png" width="700" alt="Wireshark with blackout.pcap open: a Find in packet details for the string offline, the Credentials window listing two HTTP Basic entries, and the packet details of the selected POST request; user name, credentials, header values and User-Agent pixelated">
 
-The last question points at following the streams. The thieves also abuse an IDOR, the same weakness as Day 9. They iterate through the id parameter of a check-in request, one number after the other, and one of the values returns the flag. I did the same thing by hand on Day 9, in the browser. In the packet list of this capture, one of the requests stands out: its response is a different size than the responses of all the others.
+The last question points at following the streams. The thieves also abuse an IDOR, the same weakness as Day 9 and the [IDOR room](/posts/idor/) I started out with. They iterate through the id parameter of a check-in request, one number after the other, and one of the values returns the flag. I did the same thing by hand on Day 9, in the browser. In the packet list of this capture, one of the requests stands out: its response is a different size than the responses of all the others.
 
 <div style="width:700px;max-width:100%;aspect-ratio:3/1;overflow:hidden"><img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_06.png" style="width:100%;max-width:none;margin:-11.43% 0 0 0" alt="Wireshark packet list of blackout.pcap: a series of GET requests to the check-in endpoint with increasing ids, each answered with a small JSON response; one response is longer than the rest; the packet details and bytes below the list are pixelated"></div>
 
@@ -117,11 +117,57 @@ awk '/it-support/ && /Accepted/' /var/log/auth.* | tail -n 5
 
 Two accepted logins came back from the same internal address, a bit over six minutes apart. The log shows that a password worked. It does not show how the machine at that address got there or what it did after logging in. I did not go further in this room.
 
+## Day 17 — Unwrap the Evidence
+
+Day 17 is digital forensics. The room frames it as examining a file the way a detective looks at a crime scene, reading what was left behind and what someone tried to hide. It worked through four things on a single file: how a computer actually recognises a file, repairing a broken one by hand, reading the metadata a file keeps about itself, and pulling out data hidden inside it.
+
+The first part is magic bytes. The start of a file is a kind of ID card, a few bytes that say what the file really is, regardless of its extension. The room gives a short table.
+
+| File type | Magic bytes (hex) | Readable marker |
+|-----------|-------------------|-----------------|
+| JPEG image | `FF D8 FF` | JFIF / Exif |
+| PNG image | `89 50 4E 47` | PNG |
+| PDF document | `25 50 44 46` | %PDF |
+| ZIP archive | `50 4B 03 04` | PK |
+
+If the magic bytes are damaged, the system cannot read the file, but you can often repair them. The task file was `grid_dump`. `file grid_dump` just called it `data`, and `xxd grid_dump | head -2` showed the first bytes were zeros, even though the readable marker a bit further along said `JFIF`. So it was meant to be a JPEG, but the first bytes did not match.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_10.png" width="700" alt="Terminal: file grid_dump reports the file as data, and xxd of the first two lines shows the opening bytes are zeros while the readable marker JFIF appears later in the line">
+
+I fixed that in a hex editor. On my own Kali machine I like ImHex; on the lab machine the room uses `hexedit`. I changed the first bytes to `FF D8 FF`, the JPEG magic bytes.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_11.png" width="700" alt="hexedit open on grid_dump: the first bytes at offset 0 selected for editing, with the hex and ASCII panes side by side">
+
+After that, `file grid_dump` read it as a JPEG, and it opened in an image viewer: an isometric power plant with "OPERATION-BLACKOUT" written across it.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_12.png" width="700" alt="The repaired file opens as a JPEG in an image viewer, an isometric illustration of a power plant with OPERATION-BLACKOUT written across the bottom">
+
+Next I ran `exiftool grid_dump` to read the metadata. A file remembers a lot about itself: this one had timestamps and GPS coordinates. I hadn't thought much about it before, but phone cameras write where a photo was taken into the file, and bigger cameras can add the author and the camera details as well. Reading a file's metadata came up once before, on Day 5 in [Part 1](/posts/advent-of-cyber-2026/), where a PDF's author field handed over a username; this time it was a photo's location.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_13.png" width="700" alt="exiftool output for grid_dump listing the JPEG metadata, including the capture timestamp and GPS latitude, longitude and position">
+
+New to me was reading the GPS straight out in decimal form:
+
+```
+exiftool -c "%.6f" -GPSPosition grid_dump
+```
+
+That gave `51.507400 N, 0.127800 W`, which is Trafalgar Square in London.
+
+<div style="width:700px;max-width:100%;aspect-ratio:1591/871;overflow:hidden"><img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_14.png" style="width:100%;max-width:none;margin:-3.65% 0 0 0" alt="The decimal GPS coordinates from the photo shown on a map, the pin sitting on Trafalgar Square in London"></div>
+
+Then the room points at `strings`, which prints the readable text inside a file. Among it was a filename, `orders.txt`, and a note that handed over the archive's password (`[redacted]`). So something else was packed into the image. `binwalk grid_dump` confirmed it: past the JPEG data sat a Zip archive, encrypted, containing `orders.txt`. Prising hidden content out of a file was the whole point of the [Confidential room](/posts/confidential/) as well, where a QR code sat layered inside a PDF.
+
+I extracted it with `binwalk -e` and unzipped the archive. The password was the one `strings` had already revealed, so there was nothing to crack. Inside, `orders.txt` named the GET Bandits' C2 server and a line about disabling the grid lockout to restore power.
+
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_15.png" width="700" alt="Terminal: unzip of the extracted archive inflates orders.txt, and cat orders.txt prints a line naming the GET Bandits C2 server with the address pixelated">
+
 ## Lessons Learned
 
 - The Day 13 hand-off lists what the evidence supports and says plainly what is not proven yet. I want to write my own notes that way.
 - On Day 15 the IDOR from Day 9 showed up from the capture side, as a run of requests that differ only in the id, with one response in a different size. I had only seen it from the browser before.
 - On Day 16 my first `cut` printed an IP address where the third account should have been, because that account's lines have a different layout. I widened the fields instead of trusting the first output.
+- On Day 17 I learned a file's real type lives in its first few bytes, not its name, so a file with broken magic bytes can be repaired by hand in a hex editor. Reading the GPS out in decimal with `exiftool -c "%.6f"` was new to me, and so was finding a whole Zip archive hidden past the end of an image with `binwalk`.
 - Still open for me: who or what made the unapproved connection on Day 13. The room says the next Blue Team lesson follows that lead, so I will read on there.
 
 ## Defensive Takeaways
@@ -130,6 +176,7 @@ Two accepted logins came back from the same internal address, a bit over six min
 - In Day 14, the room's advice is to be careful what you download and where from: compare the published file hash with the downloaded file, and be wary of software that is too good to be true. It lists a password manager and MFA as countermeasures; with MFA, a stolen password alone is not enough.
 - In Day 15, the credentials crossed the network in clear HTTP, so anyone with the capture could read them. As I understand it, TLS would have kept them off the wire. For the IDOR on the check-in id, the Day 9 point applies: the server has to check whether the requester may see that record.
 - In Day 16, the failed attempts and the accepted logins both came from the same internal address in `auth.log`. I did not check how the failures against the existing account line up in time with the logins. In this lab the current log file showed only my own session, so the rotated files had to be searched too, and `/etc/passwd` showed which of the attacked names are real accounts.
+- In Day 17 the image carried GPS coordinates that placed where the photo was taken, and a hidden encrypted archive whose password sat in plain text inside the same file. As the room frames it, metadata like location is written automatically, so it is worth stripping before a file is shared. Data tucked in past a file's normal end, which I found here with `binwalk`, is something a defender can look for too.
 
 ## References
 
@@ -138,4 +185,6 @@ Two accepted logins came back from the same internal address, a bit over six min
 - [TryHackMe Room — The Pickpocket](https://tryhackme.com/room/malwareawareness-aoc2026-593d0b1e31)
 - [TryHackMe Room — Who Turned Out the Lights?](https://tryhackme.com/room/networktrafficanalysis-aoc2026-f9nsphgbrg)
 - [TryHackMe Room — Footprints in the Snow](https://tryhackme.com/room/loganalysis-aoc2026-84rlodr7fx)
+- [TryHackMe Room — Unwrap the Evidence](https://tryhackme.com/room/digitalforensics-aoc2026-0hl4xr6ed8)
+- [Magic bytes cheatsheet](https://ronaldreeves.com/reference/cheatsheets/magic-bytes-table)
 - [Cloudflare Radar — *sshole](https://radar.cloudflare.com/de-de/zero-wire/sshole)

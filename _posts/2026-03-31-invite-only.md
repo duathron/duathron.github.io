@@ -18,6 +18,8 @@ related_notes:
   - "[[Malware Analysis]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Friday Overtime](/posts/fridayovertime/).
+
 You are an SOC analyst at Managed Server Provider TrySecureMe. An L1 analyst has flagged two suspicious indicators — an IP address and a SHA256 hash — and escalated them for deeper analysis. The task: investigate these indicators using the in-house threat intelligence tool TryDetectThis2.0, trace the attack chain, and extract actionable threat intelligence.
 
 This room is pure analysis — no exploitation, no shells. It simulates the kind of IOC investigation SOC analysts perform daily, combining file analysis with OSINT research to map out a malware campaign.
@@ -39,7 +41,7 @@ IOCs are forensic artefacts that indicate a potential security breach — file h
 
 ### VirusTotal
 
-VirusTotal aggregates results from dozens of antivirus engines. Beyond simple detection, it provides context that turned out to be essential here: file relations (which files spawned which), community comments from researchers, and detection labels. I'd used VirusTotal before for basic hash lookups (like in the [[2026-02-27-mrphisher]] room), but this was the first time I actively navigated its Relations and Community tabs to trace an attack chain.
+VirusTotal aggregates results from dozens of antivirus engines. Beyond simple detection, it provides context that turned out to be essential here: file relations (which files spawned which), community comments from researchers, and detection labels. I'd used VirusTotal before for basic hash lookups (like in the [[2026-02-27-mrphisher]] room), but this was the first time I actively navigated its Relations and Community tabs to trace an attack chain. In [Friday Overtime](/posts/fridayovertime/) I later used VirusTotal's relations graph on a C2 IP address as well.
 
 ### AsyncRAT
 

@@ -7,6 +7,8 @@ image:
   path: /assets/img/posts/breaching-hardening-ad/cover.png
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Boogeyman 3](/posts/boogeyman3/).
+
 ## Introduction
 
 Two TryHackMe rooms back to back, deliberately in that order: [Breaching Active Directory](https://tryhackme.com/room/breachingad) first, which walks through five separate ways of getting that first set of AD credentials, then [Active Directory Hardening](https://tryhackme.com/room/activedirectoryhardening), which walks through the mitigations for exactly that kind of breach. Both are instructional rooms rather than puzzles, they show the technique and the exact steps, and the job is working through them hands-on rather than discovering them cold. I'm covering both together here because reading them back to back is genuinely more useful than either alone: attack, then the specific control that would have stopped it.
@@ -186,7 +188,7 @@ For regular user password policy, the room's own recommendations: enforce at lea
 
 Three account types, each for a different purpose: regular **user accounts** for normal daily work, **privileged accounts** for admin tasks, and **shared accounts** (bare-minimum privilege, time-limited, used sparingly, e.g. for visiting contractors, never handed out as a full privileged account just because someone's onsite for two weeks).
 
-The **Tiered Access Model** structures this at the whole-domain level: **Tier 0** is the top level, domain controllers, domain admin accounts, and the groups controlling them. **Tier 1** is domain-joined servers and the applications running on them. **Tier 2** is ordinary end-user devices. The core rule is that privileged credentials must never cross tier boundaries, a Tier 0 admin credential should never touch a Tier 2 workstation, because if it does, compromising that one low-value workstation compromises the entire domain behind it. Regular accounts audits (usage, privilege, and change audits, run periodically) are how an organization actually catches drift from this model before it becomes an incident.
+The **Tiered Access Model** structures this at the whole-domain level: **Tier 0** is the top level, domain controllers, domain admin accounts, and the groups controlling them. **Tier 1** is domain-joined servers and the applications running on them. **Tier 2** is ordinary end-user devices. The core rule is that privileged credentials must never cross tier boundaries, a Tier 0 admin credential should never touch a Tier 2 workstation, because if it does, compromising that one low-value workstation compromises the entire domain behind it. Regular accounts audits (usage, privilege, and change audits, run periodically) are how an organization actually catches drift from this model before it becomes an incident. The attack in [Boogeyman 3](/posts/boogeyman3/) ended with DCSync against a domain controller, which is a Tier 0 system in this model.
 
 ### Microsoft Security Compliance Toolkit
 

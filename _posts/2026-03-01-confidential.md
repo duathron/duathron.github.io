@@ -17,6 +17,8 @@ related_notes:
   - "[[QR Code]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Hack From the Back 1: Stolen Mount](/posts/hfb1stolenmount/).
+
 A group of self-declared "black hat hackers" left behind a confidential case file. Inside the PDF: a QR code — partially covered by a red triangle overlay. The mission: uncover the original QR code and read the flag.
 
 This is a short forensic challenge with a single question. No network scanning, no exploitation — just a PDF and the right tool to take it apart. Completed in 22 minutes including AttackBox boot time.
@@ -84,7 +86,7 @@ Result: three separate `.ppm` files.
 
 ### Decoding the QR Code
 
-Opening `images-000.ppm` reveals the full QR code. Decoded in [CyberChef](https://gchq.github.io/CyberChef/) using **Parse QR Code**:
+Opening `images-000.ppm` reveals the full QR code. Decoded in [CyberChef](https://gchq.github.io/CyberChef/) using **Parse QR Code**, the same operation I used on the recovered image in [Hack From the Back 1: Stolen Mount](/posts/hfb1stolenmount/):
 
 <img src="/assets/img/posts/confidential/cyberchef-qr.png" alt="CyberChef Parse QR Code decoding the extracted QR code" width="700">
 

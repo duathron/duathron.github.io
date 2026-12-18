@@ -22,9 +22,11 @@ related_notes:
   - "[[Ransomware]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [Building vex — An IOC Enrichment Tool Built with Claude Code](/posts/vex/).
+
 A customer contacts TryNotHackMe, an MSSP, concerned about Keegan's workstation. Some files have a strange extension — possible ransomware. The task: investigate what happened on May 16th, 2022 using Splunk, and reconstruct the full attack chain from initial download through encryption.
 
-This was the first room where I investigated a ransomware incident in Splunk, and one where my own tool `vex` slotted into the investigation workflow for IOC triage.
+This was the first room where I investigated a ransomware incident in Splunk, and one where my own tool [`vex`](/posts/vex/) slotted into the investigation workflow for IOC triage.
 
 | Field | Details |
 |-------|---------|

@@ -8,6 +8,8 @@ image:
   path: /assets/img/posts/investigating-with-splunk/cover.png
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — PS Eclipse](/posts/ps-eclipse/).
+
 ## Introduction
 
 Investigating with Splunk puts you on the other side of an incident that already happened. A SOC analyst noticed strange behavior on a couple of Windows machines, pulled the logs into Splunk, and handed the case over. No shell, no exploit, just an `index=main` full of Windows Security, Sysmon, and PowerShell events, and a set of questions that only make sense once you've reconstructed what the attacker actually did: a backdoor account, a registry artifact, lateral reasoning about who that account was impersonating, and a PowerShell payload reaching out to a command-and-control server.
@@ -42,7 +44,7 @@ A few Windows Event IDs carry this whole investigation. `4720` fires when a user
 
 <img src="/assets/img/posts/investigating-with-splunk/investigating-with-splunk_05.png" width="700" alt="CyberChef showing the beautified PowerShell payload: an AMSI bypass followed by a Base64-encoded string being decoded">
 
-Feeding that inner Base64 string into CyberChef on its own decodes cleanly to a bare IP address.
+Feeding that inner Base64 string into CyberChef on its own decodes cleanly to a bare IP address. I decoded a Base64-encoded PowerShell command in CyberChef in [PS Eclipse](/posts/ps-eclipse/) too, which was also a Splunk room.
 
 <img src="/assets/img/posts/investigating-with-splunk/investigating-with-splunk_04.png" width="700" alt="CyberChef decoding the inner Base64 string to a plain http URL over an IP address">
 

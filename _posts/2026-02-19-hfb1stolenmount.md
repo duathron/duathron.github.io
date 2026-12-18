@@ -17,6 +17,8 @@ image:
   alt: "Hack From the Back 1: Stolen Mount"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Confidential](/posts/confidential/).
+
 An intruder has infiltrated the network and targeted the NFS server where backup files are stored. A classified secret was accessed and stolen. The only evidence left behind is a packet capture (PCAP) file recorded during the incident. The mission: analyse the capture and discover the contents of the stolen data.
 
 This is a purely forensic challenge — no exploitation, no shells. It's a **Network Traffic Analysis (NTA)** exercise: the entire room is solved by analysing captured traffic in Wireshark, recovering exfiltrated data, and decoding the stolen secret.
@@ -114,7 +116,7 @@ The archive contains `secret.PNG` — a QR code image.
 2. Drag `secret.PNG` into the input field
 3. Add the **Parse QR Code** operation
 
-The decoded output is the flag.
+The decoded output is the flag. I used the same CyberChef operation to read a QR code pulled out of a PDF in [Confidential](/posts/confidential/).
 
 > **Why not scan with a phone?** Unknown QR codes could point to malicious URLs. CyberChef processes the image client-side.
 

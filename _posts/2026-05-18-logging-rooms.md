@@ -31,6 +31,8 @@ related_notes:
   - "[[Windows Threat Detection 3]]"
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [Investigating with Splunk](/posts/investigating-with-splunk/).
+
 Nine TryHackMe rooms, one thread: how do you actually see what's happening on a system — and how do real attacks show up in those logs? The three Logging rooms lay the foundation. The six Threat Detection rooms show what happens when the foundation is used against actual attack patterns. This writeup covers all nine together, because that's how the knowledge stacks.
 
 | Field | Details |
@@ -350,7 +352,7 @@ The key field for EID 3 is `Image` — which process made the connection. `certu
 
 Windows Threat Detection 3 covered persistence across four mechanisms:
 
-**Backdoored users** — EID 4720 (account created) + EID 4732 (added to Administrators). The Logon ID in those events links back to the originating EID 4624, which gives the source IP and logon type of whoever created the account.
+**Backdoored users** — EID 4720 (account created) + EID 4732 (added to Administrators). The Logon ID in those events links back to the originating EID 4624, which gives the source IP and logon type of whoever created the account. I later searched for EID 4720 in a Splunk room with a backdoor account, [Investigating with Splunk](/posts/investigating-with-splunk/).
 
 **Services** — `sc.exe create` visible in Sysmon EID 1, plus EID 4697 (Security Log) and System EID 7045. Any service with a binary path in `C:\Temp` or `C:\ProgramData` warrants investigation.
 

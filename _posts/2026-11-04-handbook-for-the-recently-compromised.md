@@ -7,6 +7,8 @@ image:
   path: /assets/img/posts/handbook-for-the-recently-compromised/cover.png
 ---
 
+> **Update (2026-12-17):** Added a cross-reference to [Investigating with Splunk](/posts/investigating-with-splunk/).
+
 ## Introduction
 
 This room drops you straight into two Windows event logs, a Sysmon log and a PowerShell log, both converted to XML, from a host that's been compromised. The Sysmon log holds a trail of process-create events to follow from a disguised download, back to the process that kicked the whole thing off, and forward to the persistence mechanism the attacker left behind. The PowerShell log holds the content of the script that was downloaded.
@@ -84,7 +86,7 @@ The script writes that decoded value out to a cache file under `%TEMP%\PipelineS
 
 ## Defensive Takeaways
 
-- PowerShell Script Block Logging is the reason I could read the base64 payload in this room. Without it, the Sysmon log alone shows the certutil download and the scheduled task, but not what is inside the script.
+- PowerShell Script Block Logging is the reason I could read the base64 payload in this room. Without it, the Sysmon log alone shows the certutil download and the scheduled task, but not what is inside the script. I also read Script Block Logging events (4104) in [Investigating with Splunk](/posts/investigating-with-splunk/).
 - `certu*.exe` would slip past a rule that looks for `certutil` in the PowerShell command line. One idea, which I didn't test in the room: match on the certutil process itself, since its process-create event here names `certutil.exe` and shows `-urlcache -f`.
 - `mshta.exe` opening an `.hta` file from a user's Downloads folder is where this chain starts, and I'd want an alert on that.
 - In this log the scheduled task came from `powershell.exe` with `/rl highest /sc onlogon`. That combination seems worth an alert.

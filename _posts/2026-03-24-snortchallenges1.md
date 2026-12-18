@@ -15,7 +15,9 @@ related_notes:
   - "[[Snort]]"
 ---
 
-Practical follow-up to the [Snort Room](https://tryhackme.com/room/snort) in the SOC Level 1 path. Instead of reading about concepts, this room is about writing actual rules and testing them against PCAP files. Eight tasks covering different scenarios — from basic ICMP rules through FTP analysis to Log4Shell exploitation traffic.
+> **Update (2026-12-17):** Added a cross-reference to [TryHackMe — Snort Challenge - Live Attacks](/posts/snortchallenges2/).
+
+Practical follow-up to the [Snort Room](https://tryhackme.com/room/snort) in the SOC Level 1 path. Instead of reading about concepts, this room is about writing actual rules and testing them against PCAP files. Eight tasks covering different scenarios — from basic ICMP rules through FTP analysis to Log4Shell exploitation traffic. The next room, [Snort Challenge - Live Attacks](/posts/snortchallenges2/), runs rules against live traffic instead of saved captures.
 
 | Field | Details |
 |-------|---------|
