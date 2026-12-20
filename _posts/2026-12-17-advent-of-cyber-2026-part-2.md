@@ -142,7 +142,7 @@ After that, `file grid_dump` read it as a JPEG, and it opened in an image viewer
 
 <img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_12.png" width="700" alt="The repaired file opens as a JPEG in an image viewer, an isometric illustration of a power plant with OPERATION-BLACKOUT written across the bottom">
 
-Next I ran `exiftool grid_dump` to read the metadata. A file remembers a lot about itself: this one had timestamps and GPS coordinates. I hadn't thought much about it before, but phone cameras write where a photo was taken into the file, and bigger cameras can add the author and the camera details as well. Reading a file's metadata came up once before, on Day 5 in [Part 1](/posts/advent-of-cyber-2026/), where a PDF's author field handed over a username; this time it was a photo's location.
+Next I ran `exiftool grid_dump` to read the metadata. A file remembers a lot about itself: this one had timestamps and GPS coordinates. Phone cameras write where a photo was taken into the file, and bigger cameras can add the author and the camera details as well. Reading a file's metadata came up once before, on Day 5 in [Part 1](/posts/advent-of-cyber-2026/), where a PDF's author field handed over a username; this time it was a photo's location.
 
 <img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_13.png" width="700" alt="exiftool output for grid_dump listing the JPEG metadata, including the capture timestamp and GPS latitude, longitude and position">
 
