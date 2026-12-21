@@ -23,7 +23,7 @@ This is the second part of my writeup of TryHackMe's Advent of Cyber 2026, with 
 |-------|---------|
 | Platform | TryHackMe |
 | Event | Advent of Cyber 2026 |
-| Rooms covered so far | Days 13–18 |
+| Rooms covered so far | Days 13–20 |
 
 Advent of Cyber also runs a Side Quest next to the daily rooms. TryHackMe's event rules ask players not to share Side Quest questions or hints while the competition is on, so I am holding those writeups back and will publish them once the event is over.
 
@@ -176,6 +176,8 @@ Before the lab, the room's table walks through the red flags in a PowerShell com
 
 The lab itself is log analysis. The first question is which process is the parent of PowerShell. From the other TryHackMe rooms I've done, these processes tend to start through a `powershell\v1.0\` path, so I searched the process-creation log (Event ID 1) for that and found a PowerShell call with `-nop -w hidden` and a base64 `-EncodedCommand`. Decoded, it was an `IEX (New-Object Net.WebClient).DownloadString(...)` pulling a stage-2 script from a URL (`[redacted]`). Walking a process's parent-child chain in Sysmon logs was also the method in [New Hire, Old Artifacts](/posts/newhireoldartifacts/).
 
+<img src="/assets/img/posts/advent-of-cyber-2026-part-2/advent-of-cyber-2026-part-2_20.png" width="700" alt="Event Viewer filtered to Sysmon Event ID 1, the Find box searching for powershell\v1.0\, and the matched event showing a PowerShell command line with -nop -w hidden -ec and a long base64 string">
+
 `bitsadmin` showed up in the room's list of download LOLBins next to `curl` and `mshta`. I hadn't heard of it before this room.
 
 The base64 command ran as process ID 2880, so I searched for the children with parent process ID 2880. Two came back: one created a scheduled task for persistence, the other downloaded the stage-2 payload with `certutil`. The scheduled task ran under a deceptive name, set to run on logon and execute `stage2.exe` as `SYSTEM`. The `certutil` download showed up as its own Sysmon event.
@@ -188,6 +190,30 @@ I took the SHA256 of `stage2.exe` from the log and checked it with my own tool [
 
 The room closes by pointing at Metasploit from the red-team side and the Pyramid of Pain from the blue-team side, the argument being that detecting attacker behaviour is worth more than blocking individual hashes.
 
+## Day 19 — Battle Plan
+
+Day 19 steps away from tools and asks what makes an attack lawful. The framing is what stuck with me: the GET Bandits turn out not to be criminals but testers working under written permission to probe Wareville, and that permission is the whole difference between a pentester and an attacker in the eyes of the law. Before anything is touched, three things have to be fixed in writing — the goal (what the owner actually wants tested), the scope (which systems and actions are in bounds and which are not), and the stop condition (when to stop even when you could keep going).
+
+The room lays the work out as a method where each step answers one question in order: do we have permission, what do we already know, how do we get in, does the path work, what proves the risk, and are we done. Writing the finding up comes after that, as its own step. The two that separate a clean test from an incident are the last pair — proving the risk and knowing when to stop — and the example made that concrete for me. To show that an approved operator account could reach the training controller, pausing its simulated heartbeat for about a minute is reversible and proportionate; deleting a config file would prove the same access but could do real harm. It also showed how a finding is written up (finding, evidence, impact, recommendation, and the limitation of what was not tested), which echoes the Day 13 hand-off and its habit of separating what is proven from what is not.
+
+## Day 20 — Casing the Joint
+
+Day 20 is an nmap room. I've done several nmap rooms before, so the scanning basics were familiar; the part I had not seen before was port knocking at the end.
+
+I started with a default scan of the top 1000 ports, then a full `-p-` sweep of all 65,535. The full sweep took much longer (about 27 seconds against this host versus a second or so), but it turned up a port the quick scan had missed: 1225, filtered. Port 80 served a grid "operations dashboard" with nothing useful on the page itself, until I read the HTML source and found a comment someone had left in: a note that a grid relay was broadcasting on UDP 40311.
+
+The scan seemed to take unusually long when I ran `nmap -sV` against port 8080, so I aborted it and started over with `-v` to see what it was doing. Service detection took about 95 seconds on its own.
+
+A `nc` to port 3000 printed a crew-only banner with a flag in it (`[redacted]`). A UDP scan of 40311 with `sudo nmap -sUVC` returned a "grid relay beacon": it named port 1225 as the locked control channel and gave the knock to open it — ports 24, 12, 2026, hit in that order.
+
+Port knocking was the new part for me. The room described it as a secret sequence of connection attempts, like a knock pattern on a door, that a firewall watches for before it opens another port. I sent the three knocks in order with a chain of fast scans:
+
+```bash
+nmap -Pn -n -p 24 MACHINE_IP && nmap -Pn -n -p 12 MACHINE_IP && nmap -Pn -n -p 2026 MACHINE_IP
+```
+
+`-Pn` skips host discovery and `-n` skips DNS, so each scan finishes almost instantly and the three knocks land inside the daemon's window; `&&` keeps them in order. After that 1225 went from filtered to open, and a `nc` to it returned the access banner and the second flag (`[redacted]`). I had not run into port knocking before; I'm curious when it will turn up again.
+
 ## Lessons Learned
 
 - The Day 13 hand-off lists what the evidence supports and says plainly what is not proven yet. I want to write my own notes that way.
@@ -195,6 +221,8 @@ The room closes by pointing at Metasploit from the red-team side and the Pyramid
 - On Day 16 my first `cut` printed an IP address where the third account should have been, because that account's lines have a different layout. I widened the fields instead of trusting the first output.
 - On Day 17 I learned a file's real type lives in its first few bytes, not its name, so a file with broken magic bytes can be repaired by hand in a hex editor. Reading the GPS out in decimal with `exiftool -c "%.6f"` was new to me, and so was finding a whole Zip archive hidden past the end of an image with `binwalk`.
 - On Day 18 I found the parent of PowerShell by searching the process-creation log for the `powershell\v1.0\` path, then followed the parent process ID to its child processes. `bitsadmin` as a download tool was new to me.
+- Before Day 19 I thought of a pentest mostly as the techniques. The room reframed it around the paperwork that comes first — goal, scope, stop condition — and the idea that proof should be the smallest reversible action, not the most dramatic one.
+- Day 20 taught me port knocking: a service that opens a port only after it sees a set sequence of connection attempts. I also caught myself aborting a service scan because it felt stuck, then learned with `-v` that `nmap -sV` detection can simply take a minute or two.
 - Still open for me: who or what made the unapproved connection on Day 13. The room says the next Blue Team lesson follows that lead, so I will read on there.
 
 ## Defensive Takeaways
@@ -205,6 +233,8 @@ The room closes by pointing at Metasploit from the red-team side and the Pyramid
 - In Day 16, the failed attempts and the accepted logins both came from the same internal address in `auth.log`. I did not check how the failures against the existing account line up in time with the logins. In this lab the current log file showed only my own session, so the rotated files had to be searched too, and `/etc/passwd` showed which of the attacked names are real accounts.
 - In Day 17 the image carried GPS coordinates that placed where the photo was taken, and a hidden encrypted archive whose password sat in plain text inside the same file. As the room frames it, metadata like location is written automatically, so it is worth stripping before a file is shared. Data tucked in past a file's normal end, which I found here with `binwalk`, is something a defender can look for too.
 - In Day 18 every step ran through a signed, built-in Windows binary — PowerShell, `certutil`, `schtasks` — so there is no malicious file and no signature to match. As the room frames it with the Pyramid of Pain, the detection has to sit on behaviour: a base64 `-EncodedCommand` run with `-w hidden`, `certutil` fetching a remote file, or a scheduled task created to run a binary as `SYSTEM` on every logon.
+- Day 19 is the defence written from the other side: the test only stayed a test because the scope and stop condition were agreed first and the proof was the smallest reversible action. The weakness it demonstrated, an approved operator account able to interrupt a controller, is the kind of over-privilege worth reviewing, and briefing the operations team before an exercise keeps a paused heartbeat from being read as a real outage.
+- In Day 20 two things leaked the way in: an HTML comment on the public dashboard named an internal UDP service, and the control port was hidden behind a knock sequence rather than real access control. Comments like that should not ship on a live page, and port knocking is obscurity, not authentication — the sequence can be replayed by anyone who watches the traffic or reads the beacon that advertises it.
 
 ## References
 
@@ -215,6 +245,8 @@ The room closes by pointing at Metasploit from the red-team side and the Pyramid
 - [TryHackMe Room — Footprints in the Snow](https://tryhackme.com/room/loganalysis-aoc2026-84rlodr7fx)
 - [TryHackMe Room — Unwrap the Evidence](https://tryhackme.com/room/digitalforensics-aoc2026-0hl4xr6ed8)
 - [TryHackMe Room — Homemade](https://tryhackme.com/room/livingofftheland-aoc2026-c6bd7rx4o6)
+- [TryHackMe Room — Battle Plan](https://tryhackme.com/room/offensivefundamentals-aoc2026-b9j7b9y7dh)
+- [TryHackMe Room — Casing the Joint](https://tryhackme.com/room/nmap-aoc2026-qd4d569xun)
 - [Magic bytes cheatsheet](https://ronaldreeves.com/reference/cheatsheets/magic-bytes-table)
 - [LOLBAS Project](https://lolbas-project.github.io/)
 - [GTFOBins](https://gtfobins.github.io/)
